@@ -16,14 +16,14 @@ public class IdeasPanel extends JPanel {
 
     /** start, end and color are only used by story points; blank start or end means none. */
     record Idea(String title, String status, List<String> tags, String description,
-                String subtitle, String start, String end, int color, boolean chris, boolean kaitlyn) {
+                String subtitle, String start, String end, int color, boolean Creator1, boolean Creator2) {
         boolean isStory() {
             return tags.stream().anyMatch(STORY::equalsIgnoreCase);
         }
 
         public String toString() {
             return title + "   (" + status + ")" + (tags.isEmpty() ? "" : "   [" + String.join(", ", tags) + "]")
-                    + (chris ? "   Chris \u2713" : "") + (kaitlyn ? "   Kaitlyn \u2713" : "");
+                    + (Creator1 ? "   Creator1 \u2713" : "") + (Creator2 ? "   Creator2 \u2713" : "");
         }
     }
 
@@ -32,7 +32,7 @@ public class IdeasPanel extends JPanel {
     private final DefaultListModel<Idea> shown = new DefaultListModel<>();
     private final JList<Idea> list = new JList<>(shown);
     private final JEditorPane details = new JEditorPane("text/html", "");
-    private final JComboBox<String> approval = new JComboBox<>(new String[] {"Either", "Chris", "Kaitlyn", "Both"});
+    private final JComboBox<String> approval = new JComboBox<>(new String[] {"Either", "Creator1", "Creator2", "Both"});
     private final JComboBox<String> sortTag = new JComboBox<>();
     private final JButton add = new JButton("+");
 
@@ -138,7 +138,7 @@ public class IdeasPanel extends JPanel {
         for (Idea i : ideas) {
             lines.add(String.join("\t", escape(i.status()), escape(i.title()),
                     escape(String.join(",", i.tags())), escape(i.description()),
-                    escape(i.subtitle()), i.start(), i.end(), String.valueOf(i.color()), "" + i.chris(), "" + i.kaitlyn()));
+                    escape(i.subtitle()), i.start(), i.end(), String.valueOf(i.color()), "" + i.Creator1(), "" + i.Creator2()));
         }
         try {
             Files.write(file().toPath(), lines);
@@ -192,8 +192,8 @@ public class IdeasPanel extends JPanel {
         List<Idea> sorted = new ArrayList<>(ideas);
         String who = (String) approval.getSelectedItem();
         sorted.sort(Comparator.<Idea, Boolean>comparing(i -> i.tags().stream().noneMatch(t -> t.equalsIgnoreCase(tag)))
-                .thenComparing(i -> !(who.equals("Chris") ? i.chris() : who.equals("Kaitlyn") ? i.kaitlyn()
-                        : who.equals("Both") && i.chris() && i.kaitlyn())));
+                .thenComparing(i -> !(who.equals("Creator1") ? i.Creator1() : who.equals("Creator2") ? i.Creator2()
+                        : who.equals("Both") && i.Creator1() && i.Creator2())));
         shown.clear();
         sorted.stream().filter(i -> (!storyOnly || i.isStory()) && Links.matches(search, i.title() + " " + i.description() + " " + i.tags())).forEach(shown::addElement);
     }
@@ -211,8 +211,8 @@ public class IdeasPanel extends JPanel {
         JComboBox<String> status = new JComboBox<>(STATUSES);
         if (old != null) status.setSelectedItem(old.status());
 
-        JCheckBox chris = new JCheckBox("Chris approves", old != null && old.chris());
-        JCheckBox kaitlyn = new JCheckBox("Kaitlyn approves", old != null && old.kaitlyn());
+        JCheckBox Creator1 = new JCheckBox("Creator1 approves", old != null && old.Creator1());
+        JCheckBox Creator2 = new JCheckBox("Creator2 approves", old != null && old.Creator2());
         JPanel tagBoxes = new JPanel(new GridLayout(0, 1));
         for (String t : tagsInUse()) {
             boolean on = old != null && old.tags().stream().anyMatch(t::equalsIgnoreCase);
@@ -247,7 +247,7 @@ public class IdeasPanel extends JPanel {
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         for (JComponent c : new JComponent[] {new JLabel("Title"), title, new JLabel("Description"),
-                new JScrollPane(description), new JLabel("Status"), status, chris, kaitlyn, new JLabel("Tags"),
+                new JScrollPane(description), new JLabel("Status"), status, Creator1, Creator2, new JLabel("Tags"),
                 tagScroll, newTagRow,
                 new JLabel("For story points (needs the \"" + STORY + "\" tag):"),
                 new JLabel("Subtitle"), subtitle, new JLabel("Start date (number)"), start,
@@ -272,7 +272,7 @@ public class IdeasPanel extends JPanel {
             }
             idea = new Idea(title.getText().trim(), (String) status.getSelectedItem(), tags,
                     description.getText(), subtitle.getText().trim(), start.getText().trim(),
-                    end.getText().trim(), color[0].getRGB() & 0xFFFFFF, chris.isSelected(), kaitlyn.isSelected());
+                    end.getText().trim(), color[0].getRGB() & 0xFFFFFF, Creator1.isSelected(), Creator2.isSelected());
             String problem = problem(idea);
             if (problem == null) break;
             JOptionPane.showMessageDialog(this, problem);
