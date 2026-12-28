@@ -2,7 +2,7 @@
 
 > **This project is AI-generated.** The code was written by Claude (Sonnet 5.6, Medium), an AI made by Anthropic. I did the general design work, but I did not write any of the main code. I maintain it from here, so any bugs introduced in future changes are mine.
 >
-> I used AI to make this, so I'm not going to tell anyone else they can't or shouldn't use AI on their own projects.
+> I used AI to make this (even had it make this readme), so I'm not going to tell anyone else they can't/shouldn't use AI in their own projects if they only wish to have a final product.
 
 Lore Bible is a local wiki for planning a game world. Your ideas, characters, monsters, timeline and maps live in one desktop app, and sync through a Git repo so two people can work on the same world.
 
@@ -40,7 +40,7 @@ This is the first released version. Expect rough edges, and keep a backup of any
 
 ## Build and run
 
-**Windows:** double-click `build.bat`. It creates `LoreBible.zip`, which contains `LoreBible.exe` with Java bundled. The person you send it to still needs Git.
+**Windows:** create the java class files in a seprate subfolder useing ```javac -d classes *.java``` then ```jar --create --file LoreBible.jar --main-class -C classes .``` then double-click `build.bat`. It creates `LoreBible.zip`, which contains `LoreBible.exe` with Java bundled. The person you send it to still needs Git.
 
 **Linux:**
 
