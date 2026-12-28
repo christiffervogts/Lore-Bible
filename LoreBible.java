@@ -144,6 +144,8 @@ public class LoreBible {
         frame.add(bar, BorderLayout.NORTH);
         frame.add(tabs);
         frame.add(status, BorderLayout.SOUTH);
+        java.net.URL icon = LoreBible.class.getResource("/icon.png");
+        if (icon != null) frame.setIconImage(new ImageIcon(icon).getImage());
         frame.setSize(1000, 700);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
