@@ -36,6 +36,7 @@ This is the first released version. Expect rough edges, and keep a backup of any
 - JDK 17 or newer
 - Git, with `user.name` and `user.email` set
 - A repo for your lore that you can push to without typing a password (an SSH key is the easiest way)
+- Add a ico and png for the tool to have a favicon. must be called 'icon.ico' and 'icon.png'
 
 ## Build and run
 
