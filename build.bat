@@ -14,7 +14,7 @@ jar --create --file build\input\LoreBible.jar --main-class LoreBible -C build\ou
 jpackage --type app-image --name LoreBible --input build\input --main-jar LoreBible.jar --dest build\app %ICON% || goto fail
 powershell -NoProfile -Command "Compress-Archive -Path 'build\app\LoreBible' -DestinationPath 'LoreBible.zip' -Force" || goto fail
 echo.
-echo Done. Send LoreBible.zip to your sister.
+echo Done.
 pause
 exit /b 0
 :fail
