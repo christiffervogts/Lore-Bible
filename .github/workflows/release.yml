@@ -1,0 +1,31 @@
+name: Build release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build and upload
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir -p build/out build/input
+          javac --release 17 -d build/out *.java
+          echo "$TAG" > build/out/version.txt
+          if [ -f icon.png ]; then cp icon.png build/out; fi
+          ICON=""
+          if [ -f icon.ico ]; then ICON="--icon icon.ico"; fi
+          jar --create --file build/input/LoreBible.jar --main-class LoreBible -C build/out .
+          jpackage --type app-image --name LoreBible --input build/input --main-jar LoreBible.jar --dest build/app $ICON
+          powershell -Command "Compress-Archive -Path build/app/LoreBible -DestinationPath LoreBible-windows.zip"
+          gh release upload "$TAG" LoreBible-windows.zip build/input/LoreBible.jar --clobber

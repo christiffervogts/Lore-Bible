@@ -267,6 +267,8 @@ public class CompendiumPanel extends JPanel {
     private class Page extends JPanel {
         private final JLabel title = new JLabel(), picture = new JLabel("", SwingConstants.CENTER);
         private final DefaultTableModel stats = new DefaultTableModel(0, 2);
+        private final StarPlot star = new StarPlot();
+        private final JSplitPane split;
         private final JEditorPane text = new JEditorPane("text/html", "");
         private List<String> images = List.of();
         private int image;
@@ -317,6 +319,7 @@ public class CompendiumPanel extends JPanel {
             JScrollPane scroll = new JScrollPane(table);
             scroll.setPreferredSize(new Dimension(300, 90));
             upper.add(scroll);
+            upper.add(star, BorderLayout.EAST);
             upper.add(pictures, BorderLayout.WEST);
             text.setEditable(false);
             text.addHyperlinkListener(e -> {
@@ -326,7 +329,7 @@ public class CompendiumPanel extends JPanel {
                 if (this != page && target != null) show(target); // view multiple stays in its pane
                 else Links.clicked(e);
             });
-            JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, upper, new JScrollPane(text));
+            split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, upper, new JScrollPane(text));
             split.setDividerLocation(140);
             split.setOneTouchExpandable(true); // arrows on the divider hide the top strip
             add(split);
@@ -347,6 +350,14 @@ public class CompendiumPanel extends JPanel {
                     stats.addRow(new Object[] {f[0].trim(), f.length > 1 ? f[1].trim() : ""});
                 });
             }
+            List<String> starred = p == null ? List.of() : p.getProperty("star", "").lines().toList();
+            List<String[]> chosen = new ArrayList<>();
+            for (int r = 0; r < stats.getRowCount(); r++) {
+                String k = (String) stats.getValueAt(r, 0);
+                if (starred.contains(k)) chosen.add(new String[] {k, (String) stats.getValueAt(r, 1)});
+            }
+            star.show(chosen);
+            split.setDividerLocation(star.isVisible() ? 240 : 140);
             text.setText(p == null ? "" : Links.page(p.getProperty("text", "")));
             text.setCaretPosition(0);
         }
@@ -395,11 +406,19 @@ public class CompendiumPanel extends JPanel {
         JTextField name = new JTextField(p.getProperty("name", ""), 30);
         JComboBox<String> type = new JComboBox<>(kinds().toArray(String[]::new));
         type.setSelectedItem(p.getProperty("kind", kind == null ? "Character" : kind));
-        DefaultTableModel rows = new DefaultTableModel(0, 2);
-        p.getProperty("stats", "").lines().forEach(l -> rows.addRow(l.split(": ?", 2)));
-        rows.addRow(new Object[] {"", ""});
+        DefaultTableModel rows = new DefaultTableModel(new Object[] {"Stat", "Value", "Star plot"}, 0) {
+            public Class<?> getColumnClass(int c) {
+                return c == 2 ? Boolean.class : String.class;
+            }
+        };
+        List<String> starred = p.getProperty("star", "").lines().toList();
+        p.getProperty("stats", "").lines().forEach(l -> {
+            String[] f = l.split(": ?", 2);
+            rows.addRow(new Object[] {f[0], f.length > 1 ? f[1] : "", starred.contains(f[0].trim())});
+        });
+        rows.addRow(new Object[] {"", "", false});
         JTable stats = new JTable(rows);
-        stats.setTableHeader(null);
+        stats.getColumnModel().getColumn(2).setMaxWidth(80);
         stats.putClientProperty("terminateEditOnFocusLost", true);
         JScrollPane statScroll = new JScrollPane(stats);
         statScroll.setPreferredSize(new Dimension(400, 130));
@@ -435,8 +454,8 @@ public class CompendiumPanel extends JPanel {
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         for (JComponent c : new JComponent[] {new JLabel("Name"), name, type, pick,
-                new JLabel("Stats (name on the left, value on the right)"), statScroll,
-                button("Add row", () -> rows.addRow(new Object[] {"", ""})),
+                new JLabel("Stats (tick 3 or more numbers, like 7 or 7/10, for a star plot)"), statScroll,
+                button("Add row", () -> rows.addRow(new Object[] {"", "", false})),
                 new JLabel("About (use @Name to link)"), new JScrollPane(text),
                 new JLabel("Pictures"), new JScrollPane(imageList), buttons}) {
             c.setAlignmentX(LEFT_ALIGNMENT);
@@ -456,13 +475,15 @@ public class CompendiumPanel extends JPanel {
         out.setProperty("name", name.getText().trim());
         out.setProperty("kind", (String) type.getSelectedItem());
         if (stats.isEditing()) stats.getCellEditor().stopCellEditing();
-        StringBuilder lines = new StringBuilder();
+        StringBuilder lines = new StringBuilder(), stars = new StringBuilder();
         for (int r = 0; r < rows.getRowCount(); r++) {
             String k = Objects.toString(rows.getValueAt(r, 0), "").trim();
             String v = Objects.toString(rows.getValueAt(r, 1), "").trim();
             if (!(k + v).isEmpty()) lines.append(k).append(": ").append(v).append('\n');
+            if (Boolean.TRUE.equals(rows.getValueAt(r, 2))) stars.append(k).append('\n');
         }
         out.setProperty("stats", lines.toString());
+        out.setProperty("star", stars.toString());
         out.setProperty("text", text.getText());
         out.setProperty("color", String.valueOf(color[0].getRGB() & 0xFFFFFF));
         out.setProperty("images", String.join("\n", Collections.list(images.elements())));

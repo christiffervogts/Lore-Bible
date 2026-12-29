@@ -20,6 +20,7 @@ public class LoreBible {
     private final IdeasPanel ideas = new IdeasPanel(() -> git().dir, false, this::reload);
     private final TimelinePanel timeline = new TimelinePanel(() -> git().dir, this::reload);
     private final MapPanel map = new MapPanel(() -> git().dir, this::reload);
+    private final TodoPanel todo = new TodoPanel(() -> git().dir);
     private final JTabbedPane tabs = new JTabbedPane(), entryTabs = new JTabbedPane();
     private final List<CompendiumPanel> compendium = new ArrayList<>();
     private final List<String> entryKinds = new ArrayList<>();
@@ -103,6 +104,7 @@ public class LoreBible {
         tabs.addTab("Ideas", ideaTabs);
         tabs.addTab("Compendium", entryTabs);
         tabs.addTab("Map", map);
+        tabs.addTab("Todo", todo);
         addEntryTab("All", null);
         addEntryTab("Characters", "Character");
         addEntryTab("Monsters", "Monster");
@@ -155,6 +157,7 @@ public class LoreBible {
             }
         });
         frame.setVisible(true);
+        Updater.check(frame);
 
         if (url().isEmpty()) changeRepo();
         else runGit("Syncing...", git()::pull);
@@ -192,6 +195,7 @@ public class LoreBible {
         }
         for (CompendiumPanel c : compendium) c.load();
         map.load();
+        todo.load();
     }
 
     private void close() {
@@ -267,5 +271,6 @@ public class LoreBible {
         timeline.setBusy(value);
         for (CompendiumPanel c : compendium) c.setBusy(value);
         map.setBusy(value);
+        todo.setBusy(value);
     }
 }

@@ -16,14 +16,14 @@ public class IdeasPanel extends JPanel {
 
     /** start, end and color are only used by story points; blank start or end means none. */
     record Idea(String title, String status, List<String> tags, String description,
-                String subtitle, String start, String end, int color, boolean Creator1, boolean Creator2) {
+                String subtitle, String start, String end, int color, List<String> approved) {
         boolean isStory() {
             return tags.stream().anyMatch(STORY::equalsIgnoreCase);
         }
 
         public String toString() {
             return title + "   (" + status + ")" + (tags.isEmpty() ? "" : "   [" + String.join(", ", tags) + "]")
-                    + (Creator1 ? "   Creator1 \u2713" : "") + (Creator2 ? "   Creator2 \u2713" : "");
+                    + approved.stream().map(n -> "   " + n + " \u2713").collect(java.util.stream.Collectors.joining());
         }
     }
 
@@ -32,7 +32,7 @@ public class IdeasPanel extends JPanel {
     private final DefaultListModel<Idea> shown = new DefaultListModel<>();
     private final JList<Idea> list = new JList<>(shown);
     private final JEditorPane details = new JEditorPane("text/html", "");
-    private final JComboBox<String> approval = new JComboBox<>(new String[] {"Either", "Creator1", "Creator2", "Both"});
+    private final JComboBox<String> approval = new JComboBox<>();
     private final JComboBox<String> sortTag = new JComboBox<>();
     private final JButton add = new JButton("+");
 
@@ -111,25 +111,28 @@ public class IdeasPanel extends JPanel {
         return new File(repoDir.get(), "ideas.tsv");
     }
 
-    /** One idea per line: status, title, tags, description, subtitle, start, end, color. */
+    /** One idea per line: status, title, tags, description, subtitle, start, end, color, approvers. */
     void load() {
         ideas.clear();
         try {
             if (file().exists()) {
                 for (String line : Files.readAllLines(file().toPath())) {
-                    String[] f = line.split("\t", -1);
-                    if (f.length != 4 && f.length != 8 && f.length != 10) continue; // 4 and 8 = older ideas
+                    String[] f = Merge.idea(line, People.read(repoDir.get()));
+                    if (f == null) continue;
                     List<String> tags = f[2].isEmpty() ? List.of() : List.of(unescape(f[2]).split(","));
-                    boolean old = f.length == 4;
-                    ideas.add(new Idea(unescape(f[1]), unescape(f[0]), tags, unescape(f[3]),
-                            old ? "" : unescape(f[4]), old ? "" : f[5], old ? "" : f[6],
-                            old ? 0x3377CC : Integer.parseInt(f[7]),
-                            f.length == 10 && f[8].equals("true"), f.length == 10 && f[9].equals("true")));
+                    ideas.add(new Idea(unescape(f[1]), unescape(f[0]), tags, unescape(f[3]), unescape(f[4]),
+                            f[5], f[6], Integer.parseInt(f[7]), People.split(f[8])));
                 }
             }
         } catch (IOException e) {
             JOptionPane.showMessageDialog(this, "Could not read ideas: " + e.getMessage());
         }
+        Object who = approval.getSelectedItem();
+        Vector<String> choices = new Vector<>(People.read(repoDir.get()));
+        choices.add(0, "Anyone");
+        choices.add("Everyone");
+        approval.setModel(new DefaultComboBoxModel<>(choices));
+        if (choices.contains(who)) approval.setSelectedItem(who);
         updateTagChoices();
     }
 
@@ -138,7 +141,7 @@ public class IdeasPanel extends JPanel {
         for (Idea i : ideas) {
             lines.add(String.join("\t", escape(i.status()), escape(i.title()),
                     escape(String.join(",", i.tags())), escape(i.description()),
-                    escape(i.subtitle()), i.start(), i.end(), String.valueOf(i.color()), "" + i.Creator1(), "" + i.Creator2()));
+                    escape(i.subtitle()), i.start(), i.end(), String.valueOf(i.color()), String.join(",", i.approved())));
         }
         try {
             Files.write(file().toPath(), lines);
@@ -192,8 +195,8 @@ public class IdeasPanel extends JPanel {
         List<Idea> sorted = new ArrayList<>(ideas);
         String who = (String) approval.getSelectedItem();
         sorted.sort(Comparator.<Idea, Boolean>comparing(i -> i.tags().stream().noneMatch(t -> t.equalsIgnoreCase(tag)))
-                .thenComparing(i -> !(who.equals("Creator1") ? i.Creator1() : who.equals("Creator2") ? i.Creator2()
-                        : who.equals("Both") && i.Creator1() && i.Creator2())));
+                .thenComparing(i -> !("Everyone".equals(who) ? i.approved().containsAll(People.read(repoDir.get()))
+                        : i.approved().contains(who))));
         shown.clear();
         sorted.stream().filter(i -> (!storyOnly || i.isStory()) && Links.matches(search, i.title() + " " + i.description() + " " + i.tags())).forEach(shown::addElement);
     }
@@ -211,8 +214,11 @@ public class IdeasPanel extends JPanel {
         JComboBox<String> status = new JComboBox<>(STATUSES);
         if (old != null) status.setSelectedItem(old.status());
 
-        JCheckBox Creator1 = new JCheckBox("Creator1 approves", old != null && old.Creator1());
-        JCheckBox Creator2 = new JCheckBox("Creator2 approves", old != null && old.Creator2());
+        List<String> people = People.read(repoDir.get());
+        JPanel approvals = new JPanel(new GridLayout(0, 4));
+        for (String n : people) {
+            approvals.add(new JCheckBox(n + " approves", old != null && old.approved().contains(n)));
+        }
         JPanel tagBoxes = new JPanel(new GridLayout(0, 1));
         for (String t : tagsInUse()) {
             boolean on = old != null && old.tags().stream().anyMatch(t::equalsIgnoreCase);
@@ -247,7 +253,7 @@ public class IdeasPanel extends JPanel {
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         for (JComponent c : new JComponent[] {new JLabel("Title"), title, new JLabel("Description"),
-                new JScrollPane(description), new JLabel("Status"), status, Creator1, Creator2, new JLabel("Tags"),
+                new JScrollPane(description), new JLabel("Status"), status, approvals, new JLabel("Tags"),
                 tagScroll, newTagRow,
                 new JLabel("For story points (needs the \"" + STORY + "\" tag):"),
                 new JLabel("Subtitle"), subtitle, new JLabel("Start date (number)"), start,
@@ -270,9 +276,15 @@ public class IdeasPanel extends JPanel {
                 JCheckBox box = (JCheckBox) c;
                 if (box.isSelected()) tags.add(box.getText());
             }
+            // Ticks from people no longer in PEOPLE.csv are kept.
+            List<String> approved = new ArrayList<>(old == null ? List.of() : old.approved());
+            for (int i = 0; i < people.size(); i++) {
+                approved.remove(people.get(i));
+                if (((JCheckBox) approvals.getComponent(i)).isSelected()) approved.add(people.get(i));
+            }
             idea = new Idea(title.getText().trim(), (String) status.getSelectedItem(), tags,
                     description.getText(), subtitle.getText().trim(), start.getText().trim(),
-                    end.getText().trim(), color[0].getRGB() & 0xFFFFFF, Creator1.isSelected(), Creator2.isSelected());
+                    end.getText().trim(), color[0].getRGB() & 0xFFFFFF, approved);
             String problem = problem(idea);
             if (problem == null) break;
             JOptionPane.showMessageDialog(this, problem);

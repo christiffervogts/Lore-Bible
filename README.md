@@ -49,6 +49,10 @@ javac *.java
 java LoreBible
 ```
 
+## Releasing an update
+
+On GitHub, open **Releases**, draft a new release with a new tag such as `v1.1`, and publish it. The Windows zip and the jar are built and attached automatically, which takes a few minutes. Apps installed from a release then offer the download when opened.
+
 ## Setting up your lore repo
 
 1. Create a **private** repo, separate from this one.
@@ -59,7 +63,7 @@ java LoreBible
 
 ## Known limitations
 
-- The two approval checkboxes are named after the original users. Edit `IdeasPanel.java` to use your own names.
+- Put your team in `PEOPLE.csv` at the top of the lore repo, such as `bob, jo, jane, hans`. Each person gets an approval checkbox and a todo list.
 - Renaming a page does not update `@` links or map markers that use the old name.
 - Deleting a town does not delete its buildings' pages.
 - Custom tabs can't be removed from inside the app.
